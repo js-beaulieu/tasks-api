@@ -6,13 +6,19 @@ Backend API for a task management application. Exposes a REST API and an MCP (Mo
 
 ```bash
 task install                 # install Go tool deps and the pre-commit hook
-task build                   # build all packages
-task test                    # all tests (unit + integration)
+task build                   # build all repo targets with Bazel (canonical)
+task build:go                # build all workspace packages via Go
+task test                    # all tests with Bazel (canonical)
+task test:go                 # all tests via Go (unit + integration)
 task test:unit               # unit tests only (no DB)
 task test:integration        # integration tests only (Postgres via Testcontainers)
-task format                  # gofmt -w .
+task test:coverage           # full test suite with coverage profile via Go
+task format                  # gofmt -w . + golangci-lint fmt
 task lint                    # golangci-lint via go tool (pinned in go.mod)
-task check                   # format + lint + build + test:coverage
+task check                   # format + lint + Bazel build/test
+task image:build             # build OCI image for APP (default: tasks)
+task image:load              # load OCI image into Docker
+task image:push              # push OCI image to the registry
 ```
 
 `lefthook` runs `task check` on `pre-commit`.

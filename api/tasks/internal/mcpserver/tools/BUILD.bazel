@@ -6,7 +6,7 @@ go_library(
         "projects.go",
         "tags.go",
         "tasks.go",
-    ],
+],
     importpath = "github.com/js-beaulieu/hs-api/api/tasks/internal/mcpserver/tools",
     visibility = ["//api/tasks:__subpackages__"],
     deps = [
@@ -16,7 +16,7 @@ go_library(
         "//api/tasks/internal/repo",
         "@com_github_google_uuid//:uuid",
         "@com_github_modelcontextprotocol_go_sdk//mcp",
-    ],
+],
 )
 
 alias(
@@ -31,13 +31,19 @@ go_test(
         "projects_test.go",
         "tags_test.go",
         "tasks_test.go",
+        "projects_integration_test.go",
+        "tags_integration_test.go",
+        "tasks_integration_test.go",
     ],
+    gotags = ["integration"],
     embed = [":tools"],
     deps = [
         "//api/tasks/internal/httpserver/middleware",
         "//api/tasks/internal/model",
         "//api/tasks/internal/repo",
+        "//api/tasks/internal/testing/mcp",
         "//api/tasks/internal/testing/mock",
+        "//api/tasks/internal/testing/seed",
         "//libs/hs-common/repo",
         "@com_github_modelcontextprotocol_go_sdk//mcp",
     ],

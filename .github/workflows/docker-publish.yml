@@ -6,8 +6,17 @@ on:
     paths:
       - 'api/**'
       - 'libs/**'
+      - 'tools/**'
       - 'go.work'
       - 'go.work.sum'
+      - 'go.mod'
+      - 'go.sum'
+      - 'MODULE.bazel'
+      - 'MODULE.bazel.lock'
+      - '.bazelversion'
+      - '.bazelrc'
+      - 'BUILD.bazel'
+      - '**/BUILD.bazel'
       - 'Taskfile.yml'
       - '.github/workflows/docker-publish.yml'
       - '**/Dockerfile'
@@ -22,18 +31,31 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: api/tasks/go.mod
+          cache: false
+
+      - uses: actions/cache@v4
+        name: Cache Bazel disk cache
+        with:
+          path: ~/.cache/bazel-disk-cache
+          key: bazel-${{ runner.os }}-${{ hashFiles('MODULE.bazel.lock') }}
+          restore-keys: bazel-${{ runner.os }}-
+
+      - name: Install Task
+        uses: go-task/setup-task@v2
+        with:
+          version: "3.x"
+
       - uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: api/tasks/Dockerfile
-          push: true
-          tags: ghcr.io/js-beaulieu/hs-api-tasks:latest
+      - name: Build and push image
+        run: task image:push APP=tasks
 
       - name: Trigger Watchtower update
         run: |

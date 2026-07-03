@@ -9,7 +9,7 @@ go_library(
         "//api/tasks/internal/httpserver/middleware",
         "//api/tasks/internal/repo",
         "@com_github_danielgtaylor_huma_v2//:huma",
-    ],
+],
 )
 
 alias(
@@ -20,12 +20,18 @@ alias(
 
 go_test(
     name = "tags_test",
-    srcs = ["handler_test.go"],
+    srcs = [
+        "handler_test.go",
+        "tags_integration_test.go",
+    ],
+    gotags = ["integration"],
     deps = [
-        ":tags",
         "//api/tasks/internal/httpserver/middleware",
         "//api/tasks/internal/model",
+        "//api/tasks/internal/testing/http",
         "//api/tasks/internal/testing/mock",
+        "//api/tasks/internal/testing/seed",
         "//libs/hs-common/huma",
+        ":tags",
     ],
 )

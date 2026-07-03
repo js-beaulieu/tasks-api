@@ -22,7 +22,12 @@ env:
 
 tasks:
   build:
-    desc: Build all workspace packages
+    desc: Build all repo targets with Bazel
+    cmds:
+      - task: bazel:build
+
+  build:go:
+    desc: Build all workspace packages via Go
     cmds:
       - for:
           var: APP_MODULES
@@ -32,12 +37,39 @@ tasks:
         cmd: cd {{.ITEM}} && go build ./...
 
   check:
-    desc: format + lint + build + test (pre-commit sanity check)
+    desc: format + lint + Bazel build/test (pre-commit sanity check)
     deps:
       - format
       - lint
       - build
-      - test:coverage
+      - test
+
+  image:build:
+    desc: Build the OCI image for APP (default tasks)
+    vars:
+      APP: '{{default "tasks" .APP}}'
+    cmds:
+      - task: bazel
+        vars:
+          CLI_ARGS: build //api/{{.APP}}:{{.APP}}_image
+
+  image:load:
+    desc: Load the OCI image for APP into Docker
+    vars:
+      APP: '{{default "tasks" .APP}}'
+    cmds:
+      - task: bazel
+        vars:
+          CLI_ARGS: run //api/{{.APP}}:{{.APP}}_load
+
+  image:push:
+    desc: Push the OCI image for APP
+    vars:
+      APP: '{{default "tasks" .APP}}'
+    cmds:
+      - task: bazel
+        vars:
+          CLI_ARGS: run //api/{{.APP}}:push_{{.APP}}
 
   install:
     desc: Install Go tooling and Git hooks
@@ -106,7 +138,12 @@ tasks:
         cmd: cd {{.ITEM}} && go tool -C {{.TOOLS_MODULE_ABS}} golangci-lint run
 
   test:
-    desc: Run all tests (unit + integration)
+    desc: Run all tests with Bazel
+    cmds:
+      - task: bazel:test
+
+  test:go:
+    desc: Run all tests via Go (unit + integration)
     cmds:
       - task: test:libs
       - task: test:apps

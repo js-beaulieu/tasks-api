@@ -16,7 +16,7 @@ go_library(
         "//libs/hs-common/render",
         "@com_github_danielgtaylor_huma_v2//:huma",
         "@com_github_danielgtaylor_huma_v2//adapters/humago",
-    ],
+],
 )
 
 alias(
@@ -27,11 +27,16 @@ alias(
 
 go_test(
     name = "httpserver_test",
-    srcs = ["server_test.go"],
+    srcs = [
+        "server_test.go",
+        "health_integration_test.go",
+    ],
+    gotags = ["integration"],
     embed = [":httpserver"],
     deps = [
         "//api/tasks/internal/config",
         "//api/tasks/internal/store/postgres",
+        "//api/tasks/internal/testing/http",
         "//api/tasks/internal/testing/mock",
     ],
 )

@@ -11,13 +11,13 @@ go_library(
         "tags.go",
         "tasks.go",
         "users.go",
-    ],
+],
     embedsrcs = [
         "migrations/00001_initial.sql",
         "migrations/00002_recurring_tasks.sql",
         "migrations/00003_user_search_trgm.sql",
         "migrations/00004_task_indexes.sql",
-    ],
+],
     importpath = "github.com/js-beaulieu/hs-api/api/tasks/internal/store/postgres",
     visibility = ["//api/tasks:__subpackages__"],
     deps = [
@@ -30,7 +30,7 @@ go_library(
         "@com_github_lib_pq//:pq",
         "@com_github_pressly_goose_v3//:goose",
         "@com_github_teambition_rrule_go//:rrule-go",
-    ],
+],
 )
 
 alias(
@@ -41,6 +41,21 @@ alias(
 
 go_test(
     name = "postgres_test",
-    srcs = ["recurrence_test.go"],
+    srcs = [
+        "recurrence_test.go",
+        "db_integration_test.go",
+        "projects_integration_test.go",
+        "tags_integration_test.go",
+        "tasks_integration_test.go",
+        "users_integration_test.go",
+    ],
+    gotags = ["integration"],
     embed = [":postgres"],
+    deps = [
+        "//api/tasks/internal/model",
+        "//api/tasks/internal/repo",
+        "//api/tasks/internal/testing/db",
+        "//api/tasks/internal/testing/seed",
+        "//libs/hs-common/repo",
+    ],
 )
