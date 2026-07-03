@@ -1,0 +1,56 @@
+load("@rules_go//go:def.bzl", "go_binary", "go_library")
+load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load", "oci_push")
+load("@rules_pkg//pkg:tar.bzl", "pkg_tar")
+
+go_library(
+    name = "tasks_lib",
+    srcs = ["main.go"],
+    importpath = "github.com/js-beaulieu/hs-api/api/tasks",
+    visibility = ["//visibility:private"],
+    deps = [
+        "//api/tasks/internal/config",
+        "//api/tasks/internal/httpserver",
+        "//api/tasks/internal/httpserver/middleware",
+        "//api/tasks/internal/mcpserver",
+        "//api/tasks/internal/store/postgres",
+        "//libs/hs-common/logger",
+        "@com_github_joho_godotenv//:godotenv",
+    ],
+)
+
+go_binary(
+    name = "tasks",
+    embed = [":tasks_lib"],
+    pure = "on",
+    static = "on",
+    visibility = ["//visibility:public"],
+)
+
+pkg_tar(
+    name = "tasks_layer",
+    srcs = [":tasks"],
+)
+
+oci_image(
+    name = "tasks_image",
+    base = "@distroless_static",
+    cmd = ["/tasks"],
+    exposed_ports = ["8080/tcp"],
+    tars = [":tasks_layer"],
+    visibility = ["//visibility:public"],
+)
+
+oci_load(
+    name = "tasks_load",
+    image = ":tasks_image",
+    repo_tags = ["ghcr.io/js-beaulieu/hs-api-tasks:latest"],
+    visibility = ["//visibility:public"],
+)
+
+oci_push(
+    name = "push_tasks",
+    image = ":tasks_image",
+    repository = "ghcr.io/js-beaulieu/hs-api-tasks",
+    remote_tags = ["latest"],
+    visibility = ["//visibility:public"],
+)

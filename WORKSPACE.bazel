@@ -1,0 +1,2 @@
+# WORKSPACE.bazel is intentionally empty.
+# This repository uses Bzlmod (MODULE.bazel) for dependency management.
