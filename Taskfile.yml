@@ -12,6 +12,11 @@ vars:
   LIB_MODULES:
     sh: find {{.LIBS_DIR}} -maxdepth 2 -name go.mod -printf '%h ' | xargs
 
+  # Discover app names under api/* that already have a BUILD.bazel (i.e., can
+  # publish an image). Used by the multi-app image tasks and CI discovery.
+  APPS_WITH_IMAGE:
+    sh: find {{.APPS_DIR}} -maxdepth 2 -mindepth 2 -name BUILD.bazel -printf '%h\n' | while read -r dir; do basename "$dir"; done | sort -u | xargs
+
   # Absolute path to the tools module so lib lint can invoke `go tool -C <tools>`.
   TOOLS_MODULE_ABS:
     sh: realpath {{.TOOLS_MODULE}}
@@ -70,6 +75,36 @@ tasks:
       - task: bazel
         vars:
           CLI_ARGS: run //api/{{.APP}}:push_{{.APP}}
+
+  image:build:all:
+    desc: Build OCI images for all api/* apps
+    cmds:
+      - for:
+          var: APPS_WITH_IMAGE
+        cmd: task image:build APP={{.ITEM}}
+
+  image:push:all:
+    desc: Push OCI images for all api/* apps
+    cmds:
+      - for:
+          var: APPS_WITH_IMAGE
+        cmd: task image:push APP={{.ITEM}}
+
+  image:build:affected:
+    desc: Build OCI images for apps affected by the last commit
+    cmds:
+      - |
+        git diff --name-only HEAD^ HEAD | ./scripts/ci/discover-apps.sh | while IFS= read -r app; do
+          [ -n "$app" ] && task image:build APP="$app"
+        done
+
+  image:push:affected:
+    desc: Push OCI images for apps affected by the last commit
+    cmds:
+      - |
+        git diff --name-only HEAD^ HEAD | ./scripts/ci/discover-apps.sh | while IFS= read -r app; do
+          [ -n "$app" ] && task image:push APP="$app"
+        done
 
   install:
     desc: Install Go tooling and Git hooks

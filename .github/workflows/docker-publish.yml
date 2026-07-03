@@ -19,6 +19,7 @@ on:
       - '**/BUILD.bazel'
       - 'Taskfile.yml'
       - '.github/workflows/docker-publish.yml'
+      - 'scripts/ci/**'
       - '**/Dockerfile'
       - '.dockerignore'
 
@@ -30,10 +31,12 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
 
       - uses: actions/setup-go@v5
         with:
-          go-version-file: api/tasks/go.mod
+          go-version-file: tools/go.mod
           cache: false
 
       - uses: actions/cache@v4
@@ -48,16 +51,40 @@ jobs:
         with:
           version: "3.x"
 
+      - name: Discover affected apps
+        id: apps
+        run: |
+          git diff --name-only HEAD^ HEAD > /tmp/changed.txt
+          apps=$(./scripts/ci/discover-apps.sh < /tmp/changed.txt)
+          if [ -z "$apps" ]; then
+            echo "any=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "any=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "list<<EOF"
+              echo "$apps"
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
       - uses: docker/login-action@v3
+        if: steps.apps.outputs.any == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Build and push image
-        run: task image:push APP=tasks
+      - name: Build and push affected images
+        if: steps.apps.outputs.any == 'true'
+        run: |
+          while IFS= read -r app; do
+            [ -n "$app" ] && task image:push APP="$app"
+          done <<'EOF'
+          ${{ steps.apps.outputs.list }}
+          EOF
 
       - name: Trigger Watchtower update
+        if: steps.apps.outputs.any == 'true'
         run: |
           curl -X POST \
             -H "Authorization: Bearer ${{ secrets.WATCHTOWER_API_TOKEN }}" \
